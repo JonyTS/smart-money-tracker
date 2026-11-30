@@ -1,0 +1,502 @@
+/* ==========================================================================
+   ESTILOS GENERALES Y TEXTURA DE PAPEL BOCETO
+   ========================================================================== */
+:root {
+  --ink-black: #1e2022;
+  --paper-bg: #f6f5f0;
+  --grid-line: rgba(0, 0, 0, 0.045);
+  --crayon-green: #52b788;
+  --crayon-teal: #4ea8de;
+  --crayon-red: #e63946;
+  --crayon-brown: #8d5b4c;
+  --crayon-coral: #f28482;
+}
+
+body.sketch-paper {
+  background-color: var(--paper-bg);
+  background-image: 
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 22px 22px;
+  font-family: 'Patrick Hand', cursive, sans-serif;
+  color: var(--ink-black);
+  letter-spacing: 0.3px;
+}
+
+.sketch-main-title {
+  font-family: 'Architects Daughter', cursive;
+  font-weight: 700;
+  font-size: 1.85rem;
+  color: var(--ink-black);
+  letter-spacing: 0.5px;
+}
+
+/* ==========================================================================
+   TARJETAS CON BORDES DIBUJADOS A MANO (HAND-DRAWN CARDS)
+   ========================================================================== */
+.sketch-card {
+  background-color: #ffffff;
+  border: 2.5px solid var(--ink-black);
+  /* Radio asimétrico para simular trazo a mano alzada */
+  border-radius: 14px 18px 15px 19px / 17px 13px 18px 15px;
+  box-shadow: 3px 4px 0px rgba(30, 32, 34, 0.85);
+  position: relative;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sketch-card::after {
+  content: "";
+  position: absolute;
+  top: 2px; left: 3px; right: 2px; bottom: 2px;
+  border: 1px solid rgba(30, 32, 34, 0.22);
+  border-radius: 12px 16px 14px 17px;
+  pointer-events: none;
+}
+
+.sketch-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 5px 6px 0px rgba(30, 32, 34, 0.9);
+}
+
+.sketch-card-title {
+  font-family: 'Architects Daughter', cursive;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.sketch-mini-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+/* ==========================================================================
+   TEXTURAS CRAYOLA (HATCHING DIAGONAL DE LÁPIZ DE COLOR)
+   ========================================================================== */
+.crayon-green {
+  background: repeating-linear-gradient(
+    -42deg,
+    rgba(116, 198, 157, 0.78),
+    rgba(116, 198, 157, 0.78) 3px,
+    rgba(82, 183, 136, 0.45) 3px,
+    rgba(82, 183, 136, 0.45) 6px
+  );
+}
+
+.crayon-teal {
+  background: repeating-linear-gradient(
+    -38deg,
+    rgba(100, 181, 205, 0.78),
+    rgba(100, 181, 205, 0.78) 3px,
+    rgba(148, 210, 189, 0.45) 3px,
+    rgba(148, 210, 189, 0.45) 6px
+  );
+}
+
+.crayon-red {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(229, 107, 111, 0.82),
+    rgba(229, 107, 111, 0.82) 3px,
+    rgba(244, 162, 158, 0.48) 3px,
+    rgba(244, 162, 158, 0.48) 6px
+  );
+}
+
+.crayon-brown {
+  background: repeating-linear-gradient(
+    -40deg,
+    rgba(169, 132, 120, 0.8),
+    rgba(169, 132, 120, 0.8) 3px,
+    rgba(205, 174, 164, 0.45) 3px,
+    rgba(205, 174, 164, 0.45) 6px
+  );
+}
+
+.crayon-coral {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(242, 132, 130, 0.8),
+    rgba(242, 132, 130, 0.8) 3px,
+    rgba(247, 178, 176, 0.45) 3px,
+    rgba(247, 178, 176, 0.45) 6px
+  );
+}
+
+.crayon-orange {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(244, 162, 97, 0.85),
+    rgba(244, 162, 97, 0.85) 3px,
+    rgba(233, 196, 106, 0.45) 3px,
+    rgba(233, 196, 106, 0.45) 6px
+  );
+}
+
+.crayon-gray {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(173, 181, 189, 0.8),
+    rgba(173, 181, 189, 0.8) 3px,
+    rgba(222, 226, 230, 0.5) 3px,
+    rgba(222, 226, 230, 0.5) 6px
+  );
+}
+
+/* ==========================================================================
+   BARRA LATERAL (SIDEBAR)
+   ========================================================================== */
+.sketch-sidebar {
+  background: #ffffff;
+  border: 2.5px solid var(--ink-black);
+  border-radius: 16px;
+  box-shadow: 3px 4px 0px var(--ink-black);
+  min-height: 82vh;
+  position: relative;
+}
+
+.sidebar-brand {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: 'Architects Daughter', cursive;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 1px;
+  color: #444;
+  margin-bottom: 12px;
+}
+
+.sketch-nav-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  color: var(--ink-black);
+  transition: all 0.2s ease;
+}
+
+.sketch-nav-btn:hover,
+.sketch-nav-btn.active {
+  border-color: var(--ink-black);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(148, 210, 189, 0.65),
+    rgba(148, 210, 189, 0.65) 3px,
+    rgba(255, 255, 255, 0.5) 3px,
+    rgba(255, 255, 255, 0.5) 6px
+  );
+  color: var(--ink-black);
+  text-decoration: none;
+  transform: scale(1.06);
+}
+
+@media (max-width: 991px) {
+  .sketch-sidebar {
+    min-height: auto;
+  }
+}
+
+/* ==========================================================================
+   KPI TOTAL EQUITY Y DATEPICKER
+   ========================================================================== */
+.kpi-main-value {
+  font-size: 2.3rem;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.kpi-sub-profit {
+  font-size: 1.2rem;
+  color: #2b8a3e;
+  font-weight: 700;
+}
+
+.sketch-datepicker-box {
+  border: 2px solid var(--ink-black);
+  border-radius: 10px;
+  background-color: #fafafa;
+}
+
+.sketch-date-input {
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.9rem;
+  width: 100%;
+  outline: none;
+}
+
+/* ==========================================================================
+   ASSET ALLOCATION (DONUT) Y WIN RATE
+   ========================================================================== */
+.donut-wrapper {
+  position: relative;
+  width: 115px;
+  height: 115px;
+}
+
+.donut-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.donut-seg {
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.donut-seg:hover {
+  opacity: 0.8;
+}
+
+.donut-center-text {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  line-height: 1;
+  font-size: 0.82rem;
+  pointer-events: none;
+}
+
+.donut-center-text strong {
+  display: block;
+  font-size: 1.05rem;
+}
+
+.crayon-dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--ink-black);
+  vertical-align: middle;
+  margin-right: 5px;
+}
+
+.dot-teal { background-color: #3b8ea5; }
+.dot-mint { background-color: #94d2bd; }
+.dot-gray { background-color: #8d99ae; }
+
+.win-rate-number {
+  font-size: 2.35rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ==========================================================================
+   MARKET WATCH (TREEMAP GRID)
+   ========================================================================== */
+.treemap-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-auto-rows: 46px;
+  gap: 4px;
+  border: 2.5px solid var(--ink-black);
+  border-radius: 10px;
+  padding: 4px;
+  background: #fff;
+}
+
+.tm-item {
+  border: 2px solid var(--ink-black);
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.88rem;
+  line-height: 1.05;
+  padding: 2px;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.tm-item:hover {
+  transform: scale(0.97);
+}
+
+.tm-total-equity { grid-column: span 4; grid-row: span 3; font-size: 1.15rem; }
+.tm-trading-journal { grid-column: span 4; grid-row: span 2; }
+.tm-emission { grid-column: span 2; grid-row: span 2; font-size: 0.78rem; }
+.tm-taukian { grid-column: span 2; grid-row: span 2; font-size: 0.78rem; }
+.tm-basis { grid-column: span 3; grid-row: span 1; }
+.tm-central { grid-column: span 2; grid-row: span 1; font-size: 0.78rem; }
+.tm-landlord { grid-column: span 3; grid-row: span 1; font-size: 0.78rem; }
+.tm-quaker-p { grid-column: span 4; grid-row: span 2; }
+.tm-quaker-peach { grid-column: span 3; grid-row: span 1; }
+.tm-sarah-klenk { grid-column: span 2; grid-row: span 2; }
+.tm-sarah-klen { grid-column: span 3; grid-row: span 1; }
+
+.tm-cluster {
+  grid-column: span 3;
+  grid-row: span 2;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 2px;
+}
+
+.tm-cluster > div {
+  border: 1.5px solid var(--ink-black);
+  border-radius: 3px;
+}
+
+/* ==========================================================================
+   SPX 500 Y RISK MANAGEMENT BARS
+   ========================================================================== */
+.spx-chart-wrapper {
+  height: 185px;
+  width: 100%;
+}
+
+.text-teal { color: #1f7a7a; }
+
+.risk-bars-container {
+  display: flex;
+  height: 165px;
+  align-items: stretch;
+}
+
+.risk-y-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  padding-right: 6px;
+  text-align: right;
+  min-width: 44px;
+}
+
+.risk-bars-stage {
+  flex: 1;
+  position: relative;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  border-left: 2px solid var(--ink-black);
+}
+
+.break-even-line {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background-color: var(--ink-black);
+  z-index: 2;
+}
+
+.r-bar-col {
+  width: 12%;
+  height: 100%;
+  position: relative;
+}
+
+.r-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border: 2px solid var(--ink-black);
+  border-radius: 3px;
+}
+
+.r-bar-up {
+  bottom: 50%;
+}
+
+.r-bar-down {
+  top: 50%;
+}
+
+/* ==========================================================================
+   TRADING JOURNAL Y PILLS
+   ========================================================================== */
+.sketch-pill {
+  border: 1.8px solid var(--ink-black);
+  border-radius: 14px;
+  padding: 2px 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.crayon-green-soft {
+  background-color: #d8f3dc;
+  color: #1b4332;
+}
+
+.crayon-red-soft {
+  background-color: #ffccd5;
+  color: #800f2f;
+}
+
+.sketch-table th {
+  border-top: none;
+  border-bottom: 2px solid var(--ink-black) !important;
+  font-size: 0.9rem;
+}
+
+.sketch-table td {
+  vertical-align: middle;
+  border-bottom: 1.5px solid rgba(0, 0, 0, 0.15);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.sketch-btn-add {
+  border: 2px solid var(--ink-black);
+  background: #d8f3dc;
+  font-weight: 700;
+  border-radius: 8px;
+  box-shadow: 2px 2px 0px var(--ink-black);
+}
+
+.sketch-btn-add:hover {
+  background: #b7e4c7;
+}
+
+.sketch-input {
+  border: 2px solid var(--ink-black);
+  border-radius: 8px;
+}
+
+.news-headline {
+  font-size: 1.02rem;
+  line-height: 1.15;
+}
+
+/* Indicador en vivo para el Treemap Real-Time */
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background-color: #2b8a3e;
+  border-radius: 50%;
+  margin-right: 4px;
+  animation: pulseLive 1.4s infinite;
+}
+
+@keyframes pulseLive {
+  0% { transform: scale(0.95); opacity: 1; }
+  50% { transform: scale(1.3); opacity: 0.4; }
+  100% { transform: scale(0.95); opacity: 1; }
+}
+
+.tm-item {
+  transition: all 0.45s cubic-bezier(0.25, 0.8, 0.25, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.tm-live-delta {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  opacity: 0.9;
+}
