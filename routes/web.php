@@ -25,6 +25,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/calendar/refresh', [TradingController::class, 'refreshCalendar'])->name('calendar.refresh');
     Route::get('/trades/export', [TradingController::class, 'exportExcel'])->name('trades.export');
     Route::put('/trades/{trade}', [TradingController::class, 'updateTrade'])->name('trades.update');
+    Route::put('/risk', [TradingController::class, 'updateRisk'])->name('risk.update');
 
     // RUTAS EXCLUSIVAS DEL ADMINISTRADOR (VALIDADAS CON POLICY)
     Route::delete('/trades/{trade}', [TradingController::class, 'destroyTrade'])->name('trades.destroy');

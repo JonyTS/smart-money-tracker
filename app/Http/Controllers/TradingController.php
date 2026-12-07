@@ -105,6 +105,8 @@ class TradingController extends Controller
 
    public function storeTrade(Request $request)
     {
+        Gate::authorize('create', Trade::class);
+
         $data = $request->validate([
             'trade_date' => 'required|date',
             'pair'       => 'required|string|max:15',
@@ -114,71 +116,150 @@ class TradingController extends Controller
             'image'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
         ]);
 
-        // Si subieron captura, guardarla y quitar la clave 'image' para que no choque con SQL
         if ($request->hasFile('image')) {
             $data['image_path'] = $request->file('image')->store('trades', 'public');
         }
         unset($data['image']);
 
-        $adminUser = User::first();
-        $data['user_id'] = $adminUser ? $adminUser->id : 1;
+        $data['user_id'] = $request->user()->id;
 
         $trade = Trade::create($data);
 
         AuditLog::create([
             'time_label' => now()->format('H:i'),
-            'headline'   => "Nuevo Trade #{$trade->id} ({$trade->pair}) guardado en MySQL",
+            'headline'   => "Nuevo Trade #{$trade->id} ({$trade->pair}) registrado",
             'subtitle'   => "Setup: {$trade->setup} | Resultado: $" . number_format($trade->result, 2),
             'ip_address' => $request->ip(),
         ]);
 
-        return back()->with('msg', 'Operación y captura guardadas en MySQL exitosamente.');
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok'         => true,
+                'msg'        => "Operación #{$trade->id} ({$trade->pair}) guardada en MySQL.",
+                'trade'      => $trade,
+                'image_url'  => $trade->image_path ? asset('storage/' . $trade->image_path) : null,
+                'update_url' => route('trades.update', $trade->id),
+                'delete_url' => route('trades.destroy', $trade->id),
+                'can_update' => $request->user()->can('update', $trade),
+                'can_delete' => $request->user()->can('delete', $trade),
+                'total'      => Trade::count(),
+            ]);
+        }
+
+        return back()->with('msg', "Operación #{$trade->id} registrada correctamente en MySQL.");
+    }
+
+    public function updateTrade(Request $request, Trade $trade)
+    {
+        Gate::authorize('update', $trade);
+
+        $data = $request->validate([
+            'trade_date' => 'required|date',
+            'pair'       => 'required|string|max:15',
+            'setup'      => 'required|string|max:15',
+            'lot'        => 'required|numeric|min:0.01|max:50',
+            'result'     => 'required|numeric|not_in:0',
+            'image'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+        ]);
+
+        if ($request->hasFile('image')) {
+            if ($trade->image_path) {
+                Storage::disk('public')->delete($trade->image_path);
+            }
+            $data['image_path'] = $request->file('image')->store('trades', 'public');
+        }
+        unset($data['image']);
+
+        $trade->update($data);
+
+        AuditLog::create([
+            'time_label' => now()->format('H:i'),
+            'headline'   => "Trade #{$trade->id} ({$trade->pair}) editado",
+            'subtitle'   => "Setup: {$trade->setup} | Nuevo Resultado: $" . number_format($trade->result, 2),
+            'ip_address' => $request->ip(),
+        ]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok'         => true,
+                'msg'        => "Operación #{$trade->id} actualizada correctamente en MySQL.",
+                'trade'      => $trade->fresh(),
+                'image_url'  => $trade->image_path ? asset('storage/' . $trade->image_path) : null,
+                'update_url' => route('trades.update', $trade->id),
+                'delete_url' => route('trades.destroy', $trade->id),
+                'can_update' => $request->user()->can('update', $trade),
+                'can_delete' => $request->user()->can('delete', $trade),
+            ]);
+        }
+
+        return back()->with('msg', "Operación #{$trade->id} actualizada correctamente en MySQL.");
     }
 
     public function destroyTrade(Request $request, Trade $trade)
     {
         Gate::authorize('delete', $trade);
-        if (session('view_role', 'admin') !== 'admin') {
-            abort(403, 'Acción exclusiva para el Administrador.');
+
+        $tradeId = $trade->id;
+        $pair    = $trade->pair;
+
+        if ($trade->image_path) {
+            Storage::disk('public')->delete($trade->image_path);
         }
 
-        $pair = $trade->pair;
-        $id = $trade->id;
         $trade->delete();
 
         AuditLog::create([
             'time_label' => now()->format('H:i'),
-            'headline'   => "Trade #{$id} ({$pair}) eliminado por Admin",
-            'subtitle'   => "Registro borrado de la tabla trades",
+            'headline'   => "Trade #{$tradeId} ({$pair}) eliminado",
+            'subtitle'   => "Eliminado por administrador ({$request->user()->name})",
             'ip_address' => $request->ip(),
         ]);
 
-        return back()->with('msg', "Operación #{$id} eliminada correctamente.");
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok'    => true,
+                'msg'   => "Operación #{$tradeId} ({$pair}) eliminada de MySQL.",
+                'id'    => $tradeId,
+                'total' => Trade::count(),
+            ]);
+        }
+
+        return back()->with('msg', "Operación #{$tradeId} eliminada correctamente.");
     }
 
     public function updateRisk(Request $request)
     {
         Gate::authorize('manageAdmin', Trade::class);
-        if (session('view_role', 'admin') !== 'admin') {
-            abort(403);
-        }
 
         $data = $request->validate([
-            'loss_limit'   => 'required|numeric|max:0',
-            'profit_limit' => 'required|numeric|min:1',
+            'loss_limit'   => 'required|numeric',
+            'profit_limit' => 'required|numeric',
         ]);
 
         $risk = RiskSetting::first();
-        $risk->update($data);
+        if ($risk) {
+            $risk->update($data);
+        } else {
+            $risk = RiskSetting::create($data);
+        }
 
         AuditLog::create([
             'time_label' => now()->format('H:i'),
-            'headline'   => "Límite de Drawdown actualizado a {$data['loss_limit']} USD",
-            'subtitle'   => "Meta ajustada a +{$data['profit_limit']}% por Admin",
+            'headline'   => 'Parámetros de Riesgo actualizados',
+            'subtitle'   => "Max Loss: {$data['loss_limit']} USD | Profit Target: +{$data['profit_limit']}%",
             'ip_address' => $request->ip(),
         ]);
 
-        return back()->with('msg', 'Parámetros de riesgo actualizados en SQL.');
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok'           => true,
+                'msg'          => 'Parámetros de Risk Management actualizados en MySQL.',
+                'loss_limit'   => number_format((float) $data['loss_limit'], 2, '.', ''),
+                'profit_limit' => number_format((float) $data['profit_limit'], 2, '.', ''),
+            ]);
+        }
+
+        return back()->with('msg', 'Parámetros de Risk Management actualizados en MySQL.');
     }
 
     public function storeUser(Request $request)
@@ -277,38 +358,7 @@ class TradingController extends Controller
         return response()->json(['status' => 'duplicate'], 200);
     }
 
-    public function updateTrade(Request $request, Trade $trade)
-    {
-        Gate::authorize('update', $trade);
-
-        $data = $request->validate([
-            'trade_date' => 'required|date',
-            'pair'       => 'required|string|max:15',
-            'setup'      => 'required|string|max:15',
-            'lot'        => 'required|numeric|min:0.01|max:50',
-            'result'     => 'required|numeric|not_in:0',
-            'image'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
-        ]);
-
-        if ($request->hasFile('image')) {
-            if ($trade->image_path) {
-                Storage::disk('public')->delete($trade->image_path);
-            }
-            $data['image_path'] = $request->file('image')->store('trades', 'public');
-        }
-        unset($data['image']);
-
-        $trade->update($data);
-
-        AuditLog::create([
-            'time_label' => now()->format('H:i'),
-            'headline'   => "Trade #{$trade->id} ({$trade->pair}) editado",
-            'subtitle'   => "Setup: {$trade->setup} | Nuevo Resultado: $" . number_format($trade->result, 2),
-            'ip_address' => $request->ip(),
-        ]);
-
-        return back()->with('msg', "Operación #{$trade->id} actualizada correctamente en MySQL.");
-    }
+    
 
     public function resetDemo()
     {
@@ -322,6 +372,14 @@ class TradingController extends Controller
 
         return redirect()->route('trading.index')
             ->with('msg', 'Base de datos restaurada a su estado inicial.');
+    }
+
+    public function refreshCalendar()
+    {
+        Cache::forget('forex_calendar_events');
+        Cache::forget('economic_calendar');
+
+        return back()->with('msg', 'Calendario económico sincronizado en vivo desde la API.');
     }
 
     public function exportExcel()

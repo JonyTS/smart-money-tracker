@@ -186,7 +186,7 @@
         <header class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-3 border-bottom border-dark" style="gap: 16px;">
             <div class="d-flex align-items-center">
                 <span class="sketch-pill crayon-teal px-3 py-1" style="font-size: 1.05rem;">
-                    <i class="bi bi-person-circle mr-1"></i> Hola, {{ Auth::user()->name }}
+                    <i class="bi bi-person-circle mr-1"></i> Hola, {{ Auth::user()->name }} ({{ Auth::user()->role }})
                 </span>
             </div>
 
@@ -204,7 +204,8 @@
                     </form>
                 @endcan
 
-                <a href="{{ route('trades.export') }}" class="btn btn-sm btn-success btn-sketch">
+                <!-- Botón Exportar Excel: solo visible en Pestaña 2 (Bitácora Trading) -->
+                <a id="btn-export-excel" href="{{ route('trades.export') }}" class="btn btn-sm btn-success btn-sketch d-none">
                     <i class="bi bi-file-earmark-excel mr-1"></i> Exportar Excel
                 </a>
 
@@ -212,7 +213,8 @@
                     <i class="bi bi-printer mr-1"></i> Imprimir PDF
                 </button>
 
-                <form action="{{ route('logout') }}" method="POST" class="m-0">
+                <!-- Botón Salir: limpia la pestaña guardada en localStorage -->
+                <form action="{{ route('logout') }}" method="POST" class="m-0" onsubmit="localStorage.removeItem('smt_active_tab')">
                     @csrf
                     <button type="submit" class="btn btn-sm btn-dark btn-sketch">
                         <i class="bi bi-box-arrow-right mr-1"></i> Salir
@@ -239,7 +241,7 @@
                 <i class="bi bi-speedometer2 mr-1"></i> 1. Resumen y KPIs
             </button>
             <button type="button" class="sketch-tab-btn" onclick="switchTab('tab-bitacora', this)">
-                <i class="bi bi-journal-text mr-1"></i> 2. Bitácora Trading ({{ $trades->count() }})
+                <i class="bi bi-journal-text mr-1"></i> 2. Bitácora Trading (<span id="tab-trades-count">{{ $trades->count() }}</span>)
             </button>
             <button type="button" class="sketch-tab-btn" onclick="switchTab('tab-api', this)">
                 <i class="bi bi-globe2 mr-1"></i> 3. API Calendario Económico
@@ -279,8 +281,9 @@
                     </div>
                 </div>
 
+                <!-- TARJETA RISK MANAGEMENT (AJAX sin recargar) -->
                 <div class="col-lg-4 mb-3">
-                    <div class="sketch-card h-100 p-3" data-tilt data-tilt-max="4" data-tilt-speed="400">
+                    <div class="sketch-card h-100 p-3">
                         <div class="d-flex justify-content-between align-items-center">
                             <h4 class="sketch-title m-0"><i class="bi bi-shield-lock mr-1"></i> Risk Management</h4>
                             <span class="sketch-pill crayon-green py-0 px-2" style="font-size: 0.8rem;">Firewall ON</span>
@@ -288,17 +291,22 @@
                         <div class="row text-center my-3">
                             <div class="col-6 border-right border-dark">
                                 <small class="text-muted font-weight-bold">MAX LOSS LIMIT</small>
-                                <div class="h3 text-danger font-weight-bold mb-0">{{ $risk->loss_limit }} USD</div>
+                                <div class="h3 text-danger font-weight-bold mb-0">
+                                    <span id="display-loss-limit">{{ $risk->loss_limit }}</span> USD
+                                </div>
                             </div>
                             <div class="col-6">
                                 <small class="text-muted font-weight-bold">PROFIT TARGET</small>
-                                <div class="h3 text-success font-weight-bold mb-0">+{{ $risk->profit_limit }}%</div>
+                                <div class="h3 text-success font-weight-bold mb-0">
+                                    +<span id="display-profit-limit">{{ $risk->profit_limit }}</span>%
+                                </div>
                             </div>
                         </div>
 
                         @can('manageAdmin', \App\Models\Trade::class)
-                            <form action="{{ route('risk.update') }}" method="POST" class="border-top border-dark pt-2 no-print">
-                                @csrf @method('PUT')
+                            <form id="form-update-risk" action="{{ route('risk.update') }}" method="POST" class="border-top border-dark pt-2 no-print">
+                                @csrf
+                                @method('PUT')
                                 <small class="font-weight-bold text-primary d-block mb-1">
                                     <i class="bi bi-sliders mr-1"></i> Ajuste Rápido Admin:
                                 </small>
@@ -310,7 +318,7 @@
                                         <input type="number" step="0.01" name="profit_limit" value="{{ $risk->profit_limit }}" class="form-control form-control-sm border-dark font-weight-bold" required>
                                     </div>
                                     <div class="col-2">
-                                        <button class="btn btn-sm btn-warning btn-sketch btn-block">OK</button>
+                                        <button type="submit" class="btn btn-sm btn-warning btn-sketch btn-block">OK</button>
                                     </div>
                                 </div>
                             </form>
@@ -395,11 +403,11 @@
                         @endif
                     </form>
 
-                    <span class="sketch-pill crayon-green">Total Operaciones: {{ $trades->count() }}</span>
+                    <span class="sketch-pill crayon-green">Total Operaciones: <span id="badge-total-trades">{{ $trades->count() }}</span></span>
                 </div>
 
-                <!-- Formulario Nuevo Trade -->
-                <form action="{{ route('trades.store') }}" method="POST" enctype="multipart/form-data" class="mb-3 p-3 bg-light border border-dark rounded no-print">
+                <!-- Formulario Nuevo Trade (AJAX sin recargar) -->
+                <form id="form-store-trade" action="{{ route('trades.store') }}" method="POST" enctype="multipart/form-data" class="mb-3 p-3 bg-light border border-dark rounded no-print">
                     @csrf
                     <div class="form-row align-items-end">
                         <div class="col-md-2">
@@ -453,9 +461,9 @@
                                 <th class="text-center no-print" width="185">ACCIONES</th>
                             </tr>
                         </thead>
-                        <tbody class="font-weight-bold">
+                        <tbody id="trades-table-body" class="font-weight-bold">
                             @foreach($trades as $trade)
-                                <tr>
+                                <tr id="trade-row-{{ $trade->id }}">
                                     <td>#{{ $trade->id }}</td>
                                     <td>{{ $trade->trade_date }}</td>
                                     <td>{{ $trade->pair }}</td>
@@ -596,11 +604,11 @@
                         <hr class="border-dark">
                         <div class="d-flex justify-content-between py-2 border-bottom">
                             <span class="font-weight-bold">Límite de Pérdida Diaria (Drawdown):</span>
-                            <span class="text-danger font-weight-bold">{{ $risk->loss_limit }} USD</span>
+                            <span class="text-danger font-weight-bold"><span id="audit-loss-limit">{{ $risk->loss_limit }}</span> USD</span>
                         </div>
                         <div class="d-flex justify-content-between py-2 border-bottom">
                             <span class="font-weight-bold">Meta de Rendimiento (Profit Target):</span>
-                            <span class="text-success font-weight-bold">+{{ $risk->profit_limit }}%</span>
+                            <span class="text-success font-weight-bold">+<span id="audit-profit-limit">{{ $risk->profit_limit }}</span>%</span>
                         </div>
                         <div class="d-flex justify-content-between py-2">
                             <span class="font-weight-bold">Estado del Firewall SQL:</span>
@@ -717,7 +725,7 @@
             </div>
         @endcan
 
-        <!-- MODAL EDITAR TRADE (DISPONIBLE PARA USUARIOS ACTIVOS Y ADMIN) -->
+        <!-- MODAL EDITAR TRADE (AJAX sin recargar) -->
         <div class="modal fade no-print" id="editTradeModal" tabindex="-1" role="dialog" aria-labelledby="editTradeModalLabel" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered" role="document">
                 <div class="modal-content sketch-card">
@@ -726,7 +734,7 @@
                             <i class="bi bi-pencil-square mr-1"></i> Editar Operación <span id="edit-trade-id-label"></span>
                         </h5>
                         <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
-                            <span aria-hidden="true">×</span>
+                            <span aria-hidden="true">&times;</span>
                         </button>
                     </div>
                     <form id="form-edit-trade" method="POST" enctype="multipart/form-data">
@@ -765,7 +773,7 @@
                             </div>
                             <div class="form-group mb-0">
                                 <label class="small font-weight-bold">Reemplazar Captura (Opcional)</label>
-                                <input type="file" name="image" accept="image/*" class="form-control-file form-control-sm">
+                                <input type="file" name="image" id="edit-image" accept="image/*" class="form-control-file form-control-sm">
                             </div>
                         </div>
                         <div class="modal-footer border-top border-dark">
@@ -801,6 +809,12 @@
 
             localStorage.setItem('smt_active_tab', tabId);
 
+            // Mostrar el botón Exportar Excel únicamente en la pestaña de Bitácora
+            const btnExport = document.getElementById('btn-export-excel');
+            if (btnExport) {
+                btnExport.classList.toggle('d-none', tabId !== 'tab-bitacora');
+            }
+
             if (tabId === 'tab-graficas' && !chartsInitialized) {
                 initCharts();
                 chartsInitialized = true;
@@ -830,6 +844,66 @@
             requestAnimationFrame(update);
         }
 
+        function showToast(msg, icon = 'success') {
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: icon,
+                title: msg,
+                showConfirmButton: false,
+                timer: 3000,
+                timerProgressBar: true,
+                customClass: { popup: 'sketch-swal' }
+            });
+        }
+
+        // Construye el contenido interno de una fila <tr> de trade (usado al crear y al editar por AJAX)
+        function buildTradeCellsHtml(data) {
+            const t = data.trade;
+            const setupColors = { SMC: 'crayon-teal', CRT: 'crayon-green', FVG: 'bg-warning text-dark', BRK: 'crayon-red' };
+            const setupClass = setupColors[(t.setup || '').toUpperCase()] || 'crayon-teal';
+            const resNum = parseFloat(t.result);
+            const resClass = resNum >= 0 ? 'text-success' : 'text-danger';
+            const resFormatted = `${resNum >= 0 ? '+$' : '-$'}${Math.abs(resNum).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+            const imgHtml = data.image_url
+                ? `<a href="${data.image_url}" target="_blank" title="Ver captura completa"><img src="${data.image_url}" alt="Trade" style="height: 40px; border-radius: 6px; border: 1.5px solid #1e2022;"></a>`
+                : `<span class="text-muted small">--</span>`;
+
+            const csrfToken = document.querySelector('input[name="_token"]').value;
+            const editBtnHtml = data.can_update
+                ? `<button type="button" class="btn btn-sm btn-warning btn-sketch btn-edit-trade"
+                        data-url="${data.update_url}" data-id="${t.id}" data-date="${t.trade_date}"
+                        data-pair="${t.pair}" data-setup="${t.setup}" data-lot="${t.lot}" data-result="${t.result}">
+                        <i class="bi bi-pencil-square"></i> Editar
+                   </button>` : '';
+
+            const deleteBtnHtml = data.can_delete
+                ? `<form action="${data.delete_url}" method="POST" class="d-inline form-delete-trade m-0">
+                        <input type="hidden" name="_token" value="${csrfToken}">
+                        <input type="hidden" name="_method" value="DELETE">
+                        <button type="button" class="btn btn-sm btn-danger btn-sketch btn-confirm-delete" data-pair="${t.pair}">
+                            <i class="bi bi-trash"></i> Borrar
+                        </button>
+                   </form>` : '';
+
+            return `
+                <td>#${t.id}</td>
+                <td>${t.trade_date}</td>
+                <td>${t.pair}</td>
+                <td><span class="sketch-pill py-0 px-2 ${setupClass}">${(t.setup || '').toUpperCase()}</span></td>
+                <td>${parseFloat(t.lot).toFixed(2)}</td>
+                <td class="${resClass}" style="font-size: 1.08rem;">${resFormatted}</td>
+                <td class="text-center">${imgHtml}</td>
+                <td class="text-center no-print">
+                    <div class="d-inline-flex align-items-center" style="gap: 6px;">
+                        ${editBtnHtml}
+                        ${deleteBtnHtml}
+                    </div>
+                </td>
+            `;
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             animateValue('counter-equity', 2);
             animateValue('counter-profit', 2);
@@ -842,37 +916,157 @@
             }
 
             @if(session('msg'))
-                Swal.fire({
-                    toast: true,
-                    position: 'top-end',
-                    icon: 'success',
-                    title: @json(session('msg')),
-                    showConfirmButton: false,
-                    timer: 3200,
-                    timerProgressBar: true,
-                    customClass: { popup: 'sketch-swal' }
-                });
+                showToast(@json(session('msg')));
             @endif
 
-            // Abrir Modal de Edicion con los datos del trade seleccionado
-            document.querySelectorAll('.btn-edit-trade').forEach(btn => {
-                btn.addEventListener('click', function () {
-                    document.getElementById('form-edit-trade').action = this.dataset.url;
-                    document.getElementById('edit-trade-id-label').innerText = '#' + this.dataset.id;
-                    document.getElementById('edit-date').value = this.dataset.date;
-                    document.getElementById('edit-pair').value = this.dataset.pair;
-                    document.getElementById('edit-setup').value = this.dataset.setup;
-                    document.getElementById('edit-lot').value = this.dataset.lot;
-                    document.getElementById('edit-result').value = this.dataset.result;
+            // 1. CREAR NUEVO TRADE SIN RECARGAR (AJAX)
+            const formStoreTrade = document.getElementById('form-store-trade');
+            if (formStoreTrade) {
+                formStoreTrade.addEventListener('submit', async function (e) {
+                    e.preventDefault();
+
+                    const btnSubmit = this.querySelector('button[type="submit"]');
+                    const originalText = btnSubmit.innerHTML;
+                    btnSubmit.disabled = true;
+                    btnSubmit.innerHTML = '<i class="bi bi-hourglass-split mr-1"></i> Guardando...';
+
+                    try {
+                        const response = await fetch(this.action, {
+                            method: 'POST',
+                            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                            body: new FormData(this)
+                        });
+                        const data = await response.json();
+
+                        if (!response.ok) {
+                            const firstError = data.errors ? Object.values(data.errors)[0][0] : (data.message || 'Error al guardar');
+                            Swal.fire({ icon: 'error', title: 'Revisa los datos', text: firstError, customClass: { popup: 'sketch-swal' } });
+                            return;
+                        }
+
+                        const tr = document.createElement('tr');
+                        tr.id = `trade-row-${data.trade.id}`;
+                        tr.innerHTML = buildTradeCellsHtml(data);
+                        document.getElementById('trades-table-body').prepend(tr);
+
+                        document.getElementById('badge-total-trades').innerText = data.total;
+                        document.getElementById('tab-trades-count').innerText = data.total;
+                        this.reset();
+
+                        showToast(data.msg);
+                    } catch (err) {
+                        Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo conectar con el servidor.', customClass: { popup: 'sketch-swal' } });
+                    } finally {
+                        btnSubmit.disabled = false;
+                        btnSubmit.innerHTML = originalText;
+                    }
+                });
+            }
+
+            // 2. EDITAR TRADE SIN RECARGAR (AJAX)
+            const formEditTrade = document.getElementById('form-edit-trade');
+            if (formEditTrade) {
+                formEditTrade.addEventListener('submit', async function (e) {
+                    e.preventDefault();
+
+                    const btnSubmit = this.querySelector('button[type="submit"]');
+                    const originalText = btnSubmit.innerHTML;
+                    btnSubmit.disabled = true;
+                    btnSubmit.innerHTML = '<i class="bi bi-hourglass-split mr-1"></i> Guardando...';
+
+                    try {
+                        const response = await fetch(this.action, {
+                            method: 'POST',
+                            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                            body: new FormData(this)
+                        });
+                        const data = await response.json();
+
+                        if (!response.ok) {
+                            const firstError = data.errors ? Object.values(data.errors)[0][0] : (data.message || 'Error al actualizar');
+                            Swal.fire({ icon: 'error', title: 'Revisa los datos', text: firstError, customClass: { popup: 'sketch-swal' } });
+                            return;
+                        }
+
+                        const row = document.getElementById(`trade-row-${data.trade.id}`);
+                        if (row) {
+                            row.innerHTML = buildTradeCellsHtml(data);
+                        }
+
+                        document.getElementById('edit-image').value = '';
+                        $('#editTradeModal').modal('hide');
+                        showToast(data.msg);
+                    } catch (err) {
+                        Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo conectar con el servidor.', customClass: { popup: 'sketch-swal' } });
+                    } finally {
+                        btnSubmit.disabled = false;
+                        btnSubmit.innerHTML = originalText;
+                    }
+                });
+            }
+
+            // 3. ACTUALIZAR RISK MANAGEMENT SIN RECARGAR (AJAX)
+            const formUpdateRisk = document.getElementById('form-update-risk');
+            if (formUpdateRisk) {
+                formUpdateRisk.addEventListener('submit', async function (e) {
+                    e.preventDefault();
+
+                    const btnSubmit = this.querySelector('button[type="submit"]');
+                    const originalText = btnSubmit.innerHTML;
+                    btnSubmit.disabled = true;
+                    btnSubmit.innerHTML = '...';
+
+                    try {
+                        const response = await fetch(this.action, {
+                            method: 'POST',
+                            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                            body: new FormData(this)
+                        });
+                        const data = await response.json();
+
+                        if (!response.ok) {
+                            const firstError = data.errors ? Object.values(data.errors)[0][0] : (data.message || 'Error al actualizar');
+                            Swal.fire({ icon: 'error', title: 'Revisa los datos', text: firstError, customClass: { popup: 'sketch-swal' } });
+                            return;
+                        }
+
+                        document.getElementById('display-loss-limit').innerText = data.loss_limit;
+                        document.getElementById('display-profit-limit').innerText = data.profit_limit;
+                        const auditLoss = document.getElementById('audit-loss-limit');
+                        const auditProfit = document.getElementById('audit-profit-limit');
+                        if (auditLoss) auditLoss.innerText = data.loss_limit;
+                        if (auditProfit) auditProfit.innerText = data.profit_limit;
+
+                        showToast(data.msg);
+                    } catch (err) {
+                        Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo conectar con el servidor.', customClass: { popup: 'sketch-swal' } });
+                    } finally {
+                        btnSubmit.disabled = false;
+                        btnSubmit.innerHTML = originalText;
+                    }
+                });
+            }
+
+            // 4. DELEGACIÓN DE EVENTOS: ABRIR MODAL EDITAR Y ELIMINAR SIN RECARGAR (AJAX)
+            document.addEventListener('click', function (e) {
+                const editBtn = e.target.closest('.btn-edit-trade');
+                if (editBtn) {
+                    document.getElementById('form-edit-trade').action = editBtn.dataset.url;
+                    document.getElementById('edit-trade-id-label').innerText = '#' + editBtn.dataset.id;
+                    document.getElementById('edit-date').value = editBtn.dataset.date;
+                    document.getElementById('edit-pair').value = editBtn.dataset.pair;
+                    document.getElementById('edit-setup').value = editBtn.dataset.setup;
+                    document.getElementById('edit-lot').value = editBtn.dataset.lot;
+                    document.getElementById('edit-result').value = editBtn.dataset.result;
+                    document.getElementById('edit-image').value = '';
 
                     $('#editTradeModal').modal('show');
-                });
-            });
+                }
 
-            document.querySelectorAll('.btn-confirm-delete').forEach(btn => {
-                btn.addEventListener('click', function () {
-                    const form = this.closest('.form-delete-trade');
-                    const pair = this.getAttribute('data-pair');
+                const delBtn = e.target.closest('.btn-confirm-delete');
+                if (delBtn) {
+                    const form = delBtn.closest('.form-delete-trade');
+                    const pair = delBtn.getAttribute('data-pair');
 
                     Swal.fire({
                         title: '¿Eliminar registro SQL?',
@@ -884,10 +1078,33 @@
                         confirmButtonText: 'Sí, eliminar',
                         cancelButtonText: 'Cancelar',
                         customClass: { popup: 'sketch-swal' }
-                    }).then((result) => {
-                        if (result.isConfirmed) form.submit();
+                    }).then(async (result) => {
+                        if (!result.isConfirmed) return;
+
+                        try {
+                            const response = await fetch(form.action, {
+                                method: 'POST',
+                                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                                body: new FormData(form)
+                            });
+                            const data = await response.json();
+
+                            if (!response.ok) {
+                                Swal.fire({ icon: 'error', title: 'Error', text: data.message || 'No se pudo eliminar', customClass: { popup: 'sketch-swal' } });
+                                return;
+                            }
+
+                            const row = document.getElementById(`trade-row-${data.id}`);
+                            if (row) row.remove();
+
+                            document.getElementById('badge-total-trades').innerText = data.total;
+                            document.getElementById('tab-trades-count').innerText = data.total;
+                            showToast(data.msg);
+                        } catch (err) {
+                            Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo conectar con el servidor.', customClass: { popup: 'sketch-swal' } });
+                        }
                     });
-                });
+                }
             });
 
             const resetBtn = document.querySelector('.btn-confirm-reset');
